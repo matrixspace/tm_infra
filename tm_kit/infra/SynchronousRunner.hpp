@@ -69,6 +69,17 @@ namespace dev { namespace cd606 { namespace tm { namespace infra {
             return app_.template runUnstartedImporterSynchronously<T>(env_, importer);
         }
 #if !defined(_MSC_VER) && !defined(__llvm__) && defined(__GNUC__) && (__GNUC__ <= 10)
+        //Same call form as the non-gcc<=10 signature, i.e. the data type is given
+        //explicitly. gcc<=10 cannot deduce T from std::shared_ptr<typename M::template
+        //Importer<T>>, so the importer type is deduced from the argument instead.
+        template <class T, class Im, typename=std::enable_if_t<NodeClassifier<M>::template IsImporter<Im>::Value && !withtime_utils::IsVariant<typename Im::DataType>::Value && std::is_same_v<T, typename Im::DataType>>>
+        std::unique_ptr<typename M::template SynchronousRunResult<T>> importItem(
+            std::shared_ptr<Im> const &importer
+        ) {
+            return importItem(importer);
+        }
+#endif
+#if !defined(_MSC_VER) && !defined(__llvm__) && defined(__GNUC__) && (__GNUC__ <= 10)
         template <class Im, class Condition, typename=std::enable_if_t<NodeClassifier<M>::template IsImporter<Im>::Value && !withtime_utils::IsVariant<typename Im::DataType>::Value>>
         std::unique_ptr<typename M::template SynchronousRunResult<typename Im::DataType>> importItemUntil(
             std::shared_ptr<Im> const &importer
@@ -97,6 +108,18 @@ namespace dev { namespace cd606 { namespace tm { namespace infra {
                 , std::function<bool(typename M::template InnerData<T> const &)>(condition)
             );
         }
+#if !defined(_MSC_VER) && !defined(__llvm__) && defined(__GNUC__) && (__GNUC__ <= 10)
+        //Same call form as the non-gcc<=10 signature, i.e. the data type is given
+        //explicitly. gcc<=10 cannot deduce T from std::shared_ptr<typename M::template
+        //Importer<T>>, so the importer type is deduced from the argument instead.
+        template <class T, class Im, class Condition, typename=std::enable_if_t<NodeClassifier<M>::template IsImporter<Im>::Value && !withtime_utils::IsVariant<typename Im::DataType>::Value && std::is_same_v<T, typename Im::DataType>>>
+        std::unique_ptr<typename M::template SynchronousRunResult<T>> importItemUntil(
+            std::shared_ptr<Im> const &importer
+            , Condition const &condition
+        ) {
+            return importItemUntil(importer, condition);
+        }
+#endif
         //The parameter order is trying to imitate the order in AppRunner
         template <class T1, class T2>
         std::unique_ptr<typename M::template SynchronousRunResult<typename M::template KeyedData<T1,T2>>> placeOrderWithFacility(
